@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Status Bimbingan PKL - SMKN 1 Bebandem</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <header class="bg-slate-900 text-white">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-blue-200">SMK Negeri 1 Bebandem</p>
+        <h1 class="text-xl sm:text-2xl font-bold">Status Bimbingan Laporan PKL</h1>
+        <p id="modeLabel" class="text-xs text-emerald-300 mt-0.5">Mode Siswa (Hanya Lihat / Read-Only)</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnOpenLogin" onclick="openLogin()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold cursor-pointer">
+          Login Pembimbing
+        </button>
+        <button id="btnLogout" onclick="logout()" class="hidden px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold cursor-pointer">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+      <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+        <button id="tab1" onclick="switchTab('status')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm cursor-pointer">1. Status Per Bab</button>
+        <button id="tab2" onclick="switchTab('catatan')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 cursor-pointer">2. Catatan &amp; Sesi</button>
+      </div>
+      <input id="searchInput" type="text" oninput="render()" placeholder="Cari nama / tempat PKL..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm w-full sm:w-72" />
+    </div>
+
+    <!-- Layout 1 -->
+    <section id="viewStatus" class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-900 text-white text-xs uppercase">
+          <tr>
+            <th class="p-3 text-center">No</th>
+            <th class="p-3 text-left">Nama</th>
+            <th class="p-3 text-left">Jurusan / PKL</th>
+            <th class="p-3 text-center">BAB 1</th>
+            <th class="p-3 text-center">BAB 2</th>
+            <th class="p-3 text-center">BAB 3</th>
+            <th class="p-3 text-center">BAB 4</th>
+            <th class="p-3 text-center">BAB 5</th>
+            <th class="p-3 text-center">Keterangan</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyStatus" class="divide-y divide-slate-200"></tbody>
+      </table>
+    </section>
+
+    <!-- Layout 2 -->
+    <section id="viewCatatan" class="hidden bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-indigo-950 text-white text-xs uppercase">
+          <tr>
+            <th class="p-3 text-center">No</th>
+            <th class="p-3 text-left">Nama</th>
+            <th class="p-3 text-left">Catatan BAB 1–5</th>
+            <th class="p-3 text-center">Online</th>
+            <th class="p-3 text-center">Offline</th>
+            <th class="p-3 text-center">Total</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyCatatan" class="divide-y divide-slate-200"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Modal Login -->
+  <div id="loginModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4">
+      <h2 class="text-lg font-bold">Login Pembimbing</h2>
+      <input id="emailInput" type="email" placeholder="Email pembimbing" class="w-full px-3 py-2 border rounded-xl text-sm" />
+      <input id="passwordInput" type="password" placeholder="Password" class="w-full px-3 py-2 border rounded-xl text-sm" />
+      <p id="loginError" class="text-xs text-rose-600 hidden"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeLogin()" class="px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer">Batal</button>
+        <button onclick="login()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer">Masuk</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://srzqungoouvrjkwgqxhd.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_6j4XvnBLrUuf_hAe6qHLdg_aUcWa2sG";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const STATUS_ORDER = ["BELUM BIMBINGAN", "REVISI", "SELESAI"];
+
+    let rows = [];
+    let isAdmin = false;
+    let tab = "status";
+
+    function openLogin() { document.getElementById("loginModal").classList.remove("hidden"); }
+    function closeLogin() { document.getElementById("loginModal").classList.add("hidden"); document.getElementById("loginError").classList.add("hidden"); }
+
+    async function login() {
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        const el = document.getElementById("loginError");
+        el.textContent = error.message;
+        el.classList.remove("hidden");
+        return;
+      }
+      closeLogin();
+      await checkSession();
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      await checkSession();
+    }
+
+    async function checkSession() {
+      const { data } = await sb.auth.getSession();
+      isAdmin = Boolean(data.session);
+      document.getElementById("btnOpenLogin").classList.toggle("hidden", isAdmin);
+      document.getElementById("btnLogout").classList.toggle("hidden", !isAdmin);
+      document.getElementById("modeLabel").textContent = isAdmin
+        ? "Mode Pembimbing (Bisa Edit & Tersimpan ke Cloud)"
+        : "Mode Siswa (Hanya Lihat / Read-Only)";
+      render();
+    }
+
+    async function loadRows() {
+      const { data, error } = await sb.from("siswa_pkl").select("*").order("no_urut", { ascending: true });
+      if (error) { alert("Gagal memuat data: " + error.message); return; }
+      rows = data || [];
+      render();
+    }
+
+    function switchTab(next) {
+      tab = next;
+      document.getElementById("viewStatus").classList.toggle("hidden", tab !== "status");
+      document.getElementById("viewCatatan").classList.toggle("hidden", tab !== "catatan");
+      document.getElementById("tab1").className = "px-4 py-2 rounded-lg text-xs font-bold cursor-pointer " + (tab === "status" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600");
+      document.getElementById("tab2").className = "px-4 py-2 rounded-lg text-xs font-bold cursor-pointer " + (tab === "catatan" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600");
+    }
+
+    async function cycleBab(id, babIdx) {
+      if (!isAdmin) return;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      const key = "bab" + (babIdx + 1);
+      const nextStatus = STATUS_ORDER[(STATUS_ORDER.indexOf(row[key]) + 1) % STATUS_ORDER.length];
+      const { error } = await sb.from("siswa_pkl").update({ [key]: nextStatus, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) { alert("Gagal update: " + error.message); return; }
+      row[key] = nextStatus;
+      render();
+    }
+
+    async function editCatatan(id, babIdx) {
+      if (!isAdmin) return;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      const key = "catatan" + (babIdx + 1);
+      const nextText = prompt(`Catatan BAB ${babIdx + 1} - ${row.nama}:`, row[key] || "");
+      if (nextText === null) return;
+      const { error } = await sb.from("siswa_pkl").update({ [key]: nextText, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) { alert("Gagal simpan catatan: " + error.message); return; }
+      row[key] = nextText;
+      render();
+    }
+
+    async function adjustSesi(id, field, delta) {
+      if (!isAdmin) return;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      const nextVal = Math.max(0, (row[field] || 0) + delta);
+      const { error } = await sb.from("siswa_pkl").update({ [field]: nextVal, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) { alert("Gagal update sesi: " + error.message); return; }
+      row[field] = nextVal;
+      render();
+    }
+
+    function badge(st) {
+      if (st === "SELESAI") return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      if (st === "REVISI") return "bg-amber-100 text-amber-800 border-amber-200";
+      return "bg-slate-100 text-slate-600 border-slate-200";
+    }
+
+    function render() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const filtered = rows.filter(r => r.nama.toLowerCase().includes(q) || r.tempat_pkl.toLowerCase().includes(q));
+
+      document.getElementById("tbodyStatus").innerHTML = filtered.map((r, i) => {
+        const selesaiSemua = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "SELESAI");
+        const babs = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].map((st, idx) =>
+          `<td class="p-2 text-center">
+            <button ${isAdmin ? `onclick="cycleBab(${r.id}, ${idx})"` : "disabled"}
+              class="px-2.5 py-1 rounded-full border text-[10px] font-bold ${badge(st)} ${isAdmin ? "cursor-pointer hover:opacity-80" : "cursor-default"}">
+              ${st}
+            </button>
+          </td>`
+        ).join("");
+        return `<tr>
+          <td class="p-3 text-center text-slate-500">${i + 1}</td>
+          <td class="p-3 font-semibold">${r.nama}</td>
+          <td class="p-3 text-xs">${r.jurusan} • ${r.tempat_pkl}</td>
+          ${babs}
+          <td class="p-3 text-center text-xs font-bold ${selesaiSemua ? "text-emerald-700" : "text-blue-700"}">
+            ${selesaiSemua ? "LAPORAN SELESAI" : "PROSES BIMBINGAN"}
+          </td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("tbodyCatatan").innerHTML = filtered.map((r, i) => {
+        const cats = [r.catatan1, r.catatan2, r.catatan3, r.catatan4, r.catatan5].map((c, idx) =>
+          `<div class="text-xs py-0.5 ${isAdmin ? "cursor-pointer hover:bg-indigo-50 px-1 rounded" : ""}" ${isAdmin ? `onclick="editCatatan(${r.id}, ${idx})"` : ""}>
+            <b>BAB ${idx + 1}:</b> ${c || "<span class='text-slate-400 italic'>-</span>"}
+          </div>`
+        ).join("");
+        const total = (r.sesi_online || 0) + (r.sesi_offline || 0);
+        const ctrl = (field) => isAdmin
+          ? `<button onclick="adjustSesi(${r.id},'${field}',-1)" class="px-1.5 py-0.5 bg-slate-200 rounded text-xs cursor-pointer">-</button>
+             <button onclick="adjustSesi(${r.id},'${field}',1)" class="px-1.5 py-0.5 bg-indigo-600 text-white rounded text-xs cursor-pointer">+</button>`
+          : "";
+        return `<tr>
+          <td class="p-3 text-center text-slate-500">${i + 1}</td>
+          <td class="p-3 font-semibold">${r.nama}</td>
+          <td class="p-3">${cats}</td>
+          <td class="p-3 text-center">${r.sesi_online} ${ctrl("sesi_online")}</td>
+          <td class="p-3 text-center">${r.sesi_offline} ${ctrl("sesi_offline")}</td>
+          <td class="p-3 text-center font-bold text-indigo-700">${total}x</td>
+        </tr>`;
+      }).join("");
+    }
+
+    (async () => {
+      await loadRows();
+      await checkSession();
+    })();
+  </script>
+</body>
+</html>
