@@ -90,7 +90,7 @@
             1. Status Laporan (Per Bab)
           </button>
           <button id="tab2" onclick="switchTab('catatan')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 cursor-pointer">
-            2. Catatan & Sesi
+            2. Catatan &amp; Sesi
           </button>
         </div>
         <p id="lastUpdated" class="text-xs text-slate-500">Memuat data...</p>
@@ -131,7 +131,7 @@
           <thead class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
             <tr>
               <th class="px-3 py-3.5 text-center w-12">No</th>
-              <th class="px-4 py-3.5 min-w-[230px]">Nama Siswa & Progres</th>
+              <th class="px-4 py-3.5 min-w-[230px]">Nama Siswa &amp; Progres</th>
               <th class="px-4 py-3.5 min-w-[160px]">Jurusan / Tempat PKL</th>
               <th class="px-3 py-3.5 min-w-[110px]">Wilayah</th>
               <th class="px-2 py-3.5 text-center">BAB 1</th>
@@ -234,4 +234,361 @@
       { label: "BAB 1", card: "bg-blue-50/70 border-blue-200 border-l-4 border-l-blue-500 hover:bg-blue-50", badge: "bg-blue-100 text-blue-700" },
       { label: "BAB 2", card: "bg-purple-50/70 border-purple-200 border-l-4 border-l-purple-500 hover:bg-purple-50", badge: "bg-purple-100 text-purple-700" },
       { label: "BAB 3", card: "bg-amber-50/70 border-amber-200 border-l-4 border-l-amber-500 hover:bg-amber-50", badge: "bg-amber-100 text-amber-800" },
-      { label: "BAB 4", card: "bg-teal-50/70 border-teal-200 border-l-4 border-l-teal-500 hover:bg-teal-50", badge: "bg-teal-100 text-teal
+      { label: "BAB 4", card: "bg-teal-50/70 border-teal-200 border-l-4 border-l-teal-500 hover:bg-teal-50", badge: "bg-teal-100 text-teal-800" },
+      { label: "BAB 5", card: "bg-rose-50/70 border-rose-200 border-l-4 border-l-rose-500 hover:bg-rose-50", badge: "bg-rose-100 text-rose-700" }
+    ];
+
+    let sb = null;
+    let rows = [];
+    let isAdmin = false;
+    let tab = "status";
+    let editingNote = null;
+
+    function showErrorBanner(msg) {
+      const el = document.getElementById("errorBanner");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearErrorBanner() {
+      document.getElementById("errorBanner").classList.add("hidden");
+    }
+
+    function initSupabase() {
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+          throw new Error("Library Supabase gagal dimuat dari CDN.");
+        }
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        clearErrorBanner();
+        return true;
+      } catch (err) {
+        document.getElementById("lastUpdated").textContent = "Konfigurasi belum siap";
+        showErrorBanner("Error inisialisasi Supabase: " + err.message);
+        return false;
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function openLogin() {
+      if (!sb) { showErrorBanner("Supabase belum terinisialisasi."); return; }
+      document.getElementById("loginModal").classList.remove("hidden");
+    }
+    function closeLogin() {
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("loginError").classList.add("hidden");
+    }
+
+    async function login() {
+      if (!sb) return;
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        const el = document.getElementById("loginError");
+        el.textContent = error.message;
+        el.classList.remove("hidden");
+        return;
+      }
+      closeLogin();
+      await checkSession();
+      showToast("Berhasil masuk ke Mode Pembimbing");
+    }
+
+    async function logout() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      await checkSession();
+      showToast("Keluar dari Mode Pembimbing");
+    }
+
+    async function checkSession() {
+      if (!sb) return;
+      const { data } = await sb.auth.getSession();
+      isAdmin = Boolean(data.session);
+      document.getElementById("btnOpenLogin").classList.toggle("hidden", isAdmin);
+      document.getElementById("btnLogout").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnAddStudent").classList.toggle("hidden", !isAdmin);
+
+      const badge = document.getElementById("modeBadge");
+      if (isAdmin) {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Pembimbing (Edit Aktif)';
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Mode Siswa (Read-Only)';
+      }
+      render();
+    }
+
+    async function loadRows(showMsg = false) {
+      if (!sb && !initSupabase()) return;
+      const { data, error } = await sb.from("siswa_pkl").select("*").order("no_urut", { ascending: true });
+      if (error) {
+        document.getElementById("lastUpdated").textContent = "Gagal memuat data";
+        showErrorBanner("Gagal memuat data dari Supabase: " + error.message);
+        render();
+        return;
+      }
+      clearErrorBanner();
+      rows = data || [];
+      populateFilters();
+      render();
+      document.getElementById("lastUpdated").textContent = "Diperbarui: " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      if (showMsg) showToast("Data berhasil dimuat ulang");
+    }
+
+    function populateFilters() {
+      const jurSet = [...new Set(rows.map(r => r.jurusan).filter(Boolean))].sort();
+      const wilSet = [...new Set(rows.map(r => r.wilayah).filter(Boolean))].sort();
+      const selJ = document.getElementById("filterJurusan");
+      const selW = document.getElementById("filterWilayah");
+      const oldJ = selJ.value, oldW = selW.value;
+
+      selJ.innerHTML = '<option value="">Semua Jurusan / Kelas</option>' + jurSet.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join("");
+      selW.innerHTML = '<option value="">Semua Wilayah</option>' + wilSet.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join("");
+      selJ.value = oldJ;
+      selW.value = oldW;
+    }
+
+    function switchTab(next) {
+      tab = next;
+      const isStatus = tab === "status";
+      document.getElementById("viewStatus").classList.toggle("hidden", !isStatus);
+      document.getElementById("viewCatatan").classList.toggle("hidden", isStatus);
+      document.getElementById("babLegend").classList.toggle("hidden", isStatus);
+      document.getElementById("tab1").className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer " + (isStatus ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900");
+      document.getElementById("tab2").className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer " + (!isStatus ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900");
+    }
+
+    async function cycleBab(id, babIdx) {
+      if (!isAdmin || !sb) return;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      const key = "bab" + (babIdx + 1);
+      const nextStatus = STATUS_ORDER[(STATUS_ORDER.indexOf(row[key]) + 1) % STATUS_ORDER.length];
+      const { error } = await sb.from("siswa_pkl").update({ [key]: nextStatus, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) { showErrorBanner("Gagal update: " + error.message); return; }
+      row[key] = nextStatus;
+      render();
+      showToast(`${row.nama} • BAB ${babIdx + 1} → ${nextStatus}`);
+    }
+
+    function openNoteModal(id, babIdx) {
+      if (!isAdmin) return;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      editingNote = { id, babIdx };
+      const st = BAB_STYLES[babIdx];
+      document.getElementById("noteBadge").className = `inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold mb-1 ${st.badge}`;
+      document.getElementById("noteBadge").textContent = st.label;
+      document.getElementById("noteTitle").textContent = row.nama;
+      document.getElementById("noteTextarea").value = row["catatan" + (babIdx + 1)] || "";
+      document.getElementById("noteModal").classList.remove("hidden");
+      document.getElementById("noteTextarea").focus();
+    }
+
+    function closeNoteModal() {
+      editingNote = null;
+      document.getElementById("noteModal").classList.add("hidden");
+    }
+
+    async function saveNoteModal() {
+      if (!editingNote || !sb) return;
+      const { id, babIdx } = editingNote;
+      const row = rows.find(r => r.id === id);
+      const key = "catatan" + (babIdx + 1);
+      const val = document.getElementById("noteTextarea").value.trim();
+      const { error } = await sb.from("siswa_pkl").update({ [key]: val, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) { showErrorBanner("Gagal simpan catatan: " + error.message); return; }
+      row[key] = val;
+      closeNoteModal();
+      render();
+      showToast(`Catatan BAB ${babIdx + 1} tersimpan`);
+    }
+
+    async function adjustSesi(id, field, delta) {
+      if (!isAdmin || !sb) return;
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      const nextVal = Math.max(0, (row[field] || 0) + delta);
+      const { error } = await sb.from("siswa_pkl").update({ [field]: nextVal, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) { showErrorBanner("Gagal update sesi: " + error.message); return; }
+      row[field] = nextVal;
+      render();
+    }
+
+    function openAddModal() {
+      document.getElementById("addNo").value = rows.length + 1;
+      document.getElementById("addModal").classList.remove("hidden");
+    }
+    function closeAddModal() { document.getElementById("addModal").classList.add("hidden"); }
+
+    async function saveNewStudent() {
+      if (!sb) return;
+      const no_urut = parseInt(document.getElementById("addNo").value, 10) || (rows.length + 1);
+      const nama = document.getElementById("addNama").value.trim().toUpperCase();
+      const jurusan = document.getElementById("addJurusan").value.trim().toUpperCase();
+      const tempat_pkl = document.getElementById("addTempat").value.trim().toUpperCase();
+      const wilayah = document.getElementById("addWilayah").value.trim().toUpperCase();
+      if (!nama) { showErrorBanner("Nama siswa wajib diisi."); return; }
+
+      const { error } = await sb.from("siswa_pkl").insert([{ no_urut, nama, jurusan, tempat_pkl, wilayah }]);
+      if (error) { showErrorBanner("Gagal menambah siswa: " + error.message); return; }
+      closeAddModal();
+      document.getElementById("addNama").value = "";
+      await loadRows();
+      showToast("Siswa baru berhasil ditambahkan");
+    }
+
+    function statusBadge(st) {
+      if (st === "SELESAI") return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      if (st === "REVISI") return "bg-amber-100 text-amber-800 border-amber-200";
+      return "bg-slate-100 text-slate-600 border-slate-200";
+    }
+
+    function render() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const fJ = document.getElementById("filterJurusan").value;
+      const fW = document.getElementById("filterWilayah").value;
+      const fK = document.getElementById("filterKet").value;
+
+      const total = rows.length;
+      const selesai = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "SELESAI")).length;
+      const revisi = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].includes("REVISI")).length;
+      const totalOn = rows.reduce((a, r) => a + (r.sesi_online || 0), 0);
+      const totalOff = rows.reduce((a, r) => a + (r.sesi_offline || 0), 0);
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statSelesai").textContent = selesai;
+      document.getElementById("statRevisi").textContent = revisi;
+      document.getElementById("statSesi").textContent = totalOn + totalOff;
+      document.getElementById("statSesiDetail").textContent = `${totalOn} Online • ${totalOff} Offline`;
+
+      const filtered = rows.filter(r => {
+        const ket = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "SELESAI") ? "LAPORAN SELESAI" : "PROSES BIMBINGAN";
+        return (!q || r.nama.toLowerCase().includes(q) || (r.tempat_pkl || "").toLowerCase().includes(q)) &&
+               (!fJ || r.jurusan === fJ) &&
+               (!fW || r.wilayah === fW) &&
+               (!fK || ket === fK);
+      });
+
+      const tbodyS = document.getElementById("tbodyStatus");
+      if (filtered.length === 0) {
+        tbodyS.innerHTML = '<tr><td colspan="10" class="px-4 py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai filter.</td></tr>';
+      } else {
+        tbodyS.innerHTML = filtered.map((r, i) => {
+          const babList = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5];
+          const doneCount = babList.filter(x => x === "SELESAI").length;
+          const pct = Math.round((doneCount / 5) * 100);
+          const selesaiSemua = doneCount === 5;
+          const barColor = selesaiSemua ? "bg-emerald-500" : pct > 0 ? "bg-indigo-500" : "bg-slate-300";
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="px-3 py-3.5 text-center text-xs font-semibold text-slate-500">${escapeHtml(r.no_urut ?? i + 1)}</td>
+              <td class="px-4 py-3.5">
+                <div class="font-semibold text-slate-900">${escapeHtml(r.nama)}</div>
+                <div class="flex items-center gap-2 mt-1.5">
+                  <div class="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full ${barColor} transition-all" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-[10px] font-bold text-slate-500 w-8 text-right">${pct}%</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <div class="text-xs font-bold text-indigo-700">${escapeHtml(r.jurusan)}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(r.tempat_pkl)}</div>
+              </td>
+              <td class="px-3 py-3.5 text-xs font-medium text-slate-700">${escapeHtml(r.wilayah)}</td>
+              ${babList.map((st, idx) => `
+                <td class="px-2 py-3.5 text-center">
+                  <button ${isAdmin ? `onclick="cycleBab(${r.id}, ${idx})"` : "disabled"}
+                    class="px-2.5 py-1 rounded-full border text-[10px] font-bold whitespace-nowrap transition ${statusBadge(st)} ${isAdmin ? "cursor-pointer hover:scale-105" : "cursor-default"}">
+                    ${escapeHtml(st)}
+                  </button>
+                </td>`).join("")}
+              <td class="px-3 py-3.5 text-center">
+                <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${selesaiSemua ? "bg-emerald-600 text-white" : "bg-blue-50 text-blue-700 border border-blue-200"}">
+                  ${selesaiSemua ? "LAPORAN SELESAI" : "PROSES BIMBINGAN"}
+                </span>
+              </td>
+            </tr>`;
+        }).join("");
+      }
+
+      const tbodyC = document.getElementById("tbodyCatatan");
+      if (filtered.length === 0) {
+        tbodyC.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai filter.</td></tr>';
+      } else {
+        tbodyC.innerHTML = filtered.map((r, i) => {
+          const catList = [r.catatan1, r.catatan2, r.catatan3, r.catatan4, r.catatan5];
+          const total = (r.sesi_online || 0) + (r.sesi_offline || 0);
+          const ctrl = (field) => isAdmin
+            ? `<div class="inline-flex items-center gap-1 ml-1.5">
+                 <button onclick="adjustSesi(${r.id},'${field}',-1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs cursor-pointer">−</button>
+                 <button onclick="adjustSesi(${r.id},'${field}',1)" class="w-6 h-6 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer">+</button>
+               </div>`
+            : "";
+
+          const cardsHtml = catList.map((c, idx) => {
+            const st = BAB_STYLES[idx];
+            const hasText = Boolean((c || "").trim());
+            return `
+              <div ${isAdmin ? `onclick="openNoteModal(${r.id}, ${idx})"` : ""}
+                class="rounded-lg border px-3 py-2 text-xs transition ${st.card} ${isAdmin ? "cursor-pointer" : ""}">
+                <div class="flex items-start gap-2">
+                  <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${st.badge}">${st.label}</span>
+                  <div class="whitespace-pre-line leading-relaxed ${hasText ? "text-slate-700" : "text-slate-400 italic"}">
+                    ${hasText ? escapeHtml(c) : (isAdmin ? "Klik untuk menambah catatan..." : "Belum ada catatan")}
+                  </div>
+                </div>
+              </div>`;
+          }).join("");
+
+          return `
+            <tr class="hover:bg-slate-50/50 transition align-top">
+              <td class="px-3 py-4 text-center text-xs font-semibold text-slate-500">${escapeHtml(r.no_urut ?? i + 1)}</td>
+              <td class="px-4 py-4">
+                <div class="font-semibold text-slate-900">${escapeHtml(r.nama)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(r.jurusan)} • ${escapeHtml(r.tempat_pkl)}</div>
+              </td>
+              <td class="px-4 py-4">
+                <div class="space-y-2">${cardsHtml}</div>
+              </td>
+              <td class="px-3 py-4 text-center whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-bold text-xs">${r.sesi_online || 0}</span>
+                ${ctrl("sesi_online")}
+              </td>
+              <td class="px-3 py-4 text-center whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200 font-bold text-xs">${r.sesi_offline || 0}</span>
+                ${ctrl("sesi_offline")}
+              </td>
+              <td class="px-3 py-4 text-center">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-xs">${total}x</span>
+              </td>
+            </tr>`;
+        }).join("");
+      }
+    }
+
+    (async () => {
+      render();
+      if (initSupabase()) {
+        await loadRows();
+        await checkSession();
+      }
+    })();
+  </script>
+</body>
+</html>
