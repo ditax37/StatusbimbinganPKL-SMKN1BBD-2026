@@ -39,10 +39,16 @@
           <button onclick="loadRows(true)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
             Muat Ulang
           </button>
+          <button onclick="openMonthlyModal()" class="px-3.5 py-2 rounded-xl bg-indigo-500/80 hover:bg-indigo-400 border border-indigo-300/30 text-xs font-semibold transition cursor-pointer">
+            Rekap Bulanan
+          </button>
+          <button onclick="copyFilteredWhatsApp()" class="px-3.5 py-2 rounded-xl bg-teal-500/90 hover:bg-teal-400 text-white text-xs font-semibold transition cursor-pointer">
+            Salin WA Filter
+          </button>
           <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
             Cetak
           </button>
-          <button id="btnAddStudent" onclick="openAddModal()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold transition cursor-pointer">
+          <button id="btnAddStudent" onclick="openStudentModal()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold transition cursor-pointer">
             + Tambah Siswa
           </button>
           <button id="btnOpenLogin" onclick="openLogin()" class="px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
@@ -60,6 +66,7 @@
 
     <div id="errorBanner" class="hidden rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800"></div>
 
+    <!-- Summary Cards -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm print-flat">
         <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Siswa</p>
@@ -83,8 +90,9 @@
       </div>
     </section>
 
+    <!-- Toolbar: Tabs + Quick Chips + Filters -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4 no-print">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div class="inline-flex bg-slate-100 p-1 rounded-xl w-fit">
           <button id="tab1" onclick="switchTab('status')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm cursor-pointer">
             1. Status Laporan (Per Bab)
@@ -94,6 +102,15 @@
           </button>
         </div>
         <p id="lastUpdated" class="text-xs text-slate-500">Memuat data...</p>
+      </div>
+
+      <!-- Filter Cepat -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-semibold text-slate-500 mr-1">Filter cepat:</span>
+        <button data-chip="ALL" onclick="setQuickFilter('ALL')" class="quick-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white cursor-pointer">Semua</button>
+        <button data-chip="REVISI" onclick="setQuickFilter('REVISI')" class="quick-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">Ada Revisi</button>
+        <button data-chip="BELUM_MULAI" onclick="setQuickFilter('BELUM_MULAI')" class="quick-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer">Belum Mulai</button>
+        <button data-chip="SELESAI" onclick="setQuickFilter('SELESAI')" class="quick-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">Laporan Selesai</button>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -125,13 +142,14 @@
       </div>
     </section>
 
-    <section id="viewStatus" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-flat">
+    <!-- Desktop Table: Status Per Bab -->
+    <section id="viewStatus" class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-flat">
       <div class="overflow-x-auto">
         <table class="w-full text-sm text-left">
           <thead class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
             <tr>
               <th class="px-3 py-3.5 text-center w-12">No</th>
-              <th class="px-4 py-3.5 min-w-[230px]">Nama Siswa &amp; Progres</th>
+              <th class="px-4 py-3.5 min-w-[230px]">Nama Siswa, Progres &amp; Update</th>
               <th class="px-4 py-3.5 min-w-[160px]">Jurusan / Tempat PKL</th>
               <th class="px-3 py-3.5 min-w-[110px]">Wilayah</th>
               <th class="px-2 py-3.5 text-center">BAB 1</th>
@@ -140,6 +158,7 @@
               <th class="px-2 py-3.5 text-center">BAB 4</th>
               <th class="px-2 py-3.5 text-center">BAB 5</th>
               <th class="px-3 py-3.5 text-center min-w-[140px]">Keterangan</th>
+              <th class="px-3 py-3.5 text-center min-w-[130px] no-print">Aksi</th>
             </tr>
           </thead>
           <tbody id="tbodyStatus" class="divide-y divide-slate-200"></tbody>
@@ -147,17 +166,19 @@
       </div>
     </section>
 
+    <!-- Desktop Table: Catatan & Jumlah Sesi -->
     <section id="viewCatatan" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-flat">
       <div class="overflow-x-auto">
         <table class="w-full text-sm text-left">
           <thead class="bg-indigo-950 text-white text-[11px] uppercase tracking-wider">
             <tr>
               <th class="px-3 py-3.5 text-center w-12">No</th>
-              <th class="px-4 py-3.5 min-w-[200px]">Nama Siswa</th>
+              <th class="px-4 py-3.5 min-w-[210px]">Nama Siswa &amp; Update</th>
               <th class="px-4 py-3.5 min-w-[380px]">Catatan Bimbingan Per Bab</th>
               <th class="px-3 py-3.5 text-center min-w-[120px]">Online</th>
               <th class="px-3 py-3.5 text-center min-w-[120px]">Offline</th>
               <th class="px-3 py-3.5 text-center min-w-[100px]">Total</th>
+              <th class="px-3 py-3.5 text-center min-w-[110px] no-print">Aksi</th>
             </tr>
           </thead>
           <tbody id="tbodyCatatan" class="divide-y divide-slate-200"></tbody>
@@ -165,16 +186,20 @@
       </div>
     </section>
 
+    <!-- Mobile Cards (< md) -->
+    <section id="mobileCards" class="md:hidden space-y-3 print-flat"></section>
+
     <footer class="text-center text-xs text-slate-400 py-4">
       SMK Negeri 1 Bebandem • Jl. Raya Sibetan - Bebandem, Karangasem, 80861
     </footer>
   </main>
 
+  <!-- Modal Login -->
   <div id="loginModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
       <div>
         <h2 class="text-lg font-bold text-slate-900">Login Pembimbing</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Masuk untuk mengubah status BAB, catatan, dan jumlah sesi.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Masuk untuk mengubah status BAB, catatan, biodata, dan sesi.</p>
       </div>
       <div class="space-y-3">
         <input id="emailInput" type="email" placeholder="Email pembimbing" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -188,6 +213,7 @@
     </div>
   </div>
 
+  <!-- Modal Edit Catatan -->
   <div id="noteModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
       <div>
@@ -206,19 +232,39 @@
     </div>
   </div>
 
-  <div id="addModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+  <!-- Modal Tambah / Edit Biodata Siswa -->
+  <div id="studentModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-      <h2 class="text-lg font-bold text-slate-900">Tambah Siswa PKL</h2>
+      <h2 id="studentModalTitle" class="text-lg font-bold text-slate-900">Tambah Siswa PKL</h2>
       <div class="grid grid-cols-2 gap-3">
-        <input id="addNo" type="number" placeholder="No. Urut" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
-        <input id="addJurusan" type="text" placeholder="Jurusan (mis. XII CUL 1)" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        <input id="stuNo" type="number" placeholder="No. Urut" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        <input id="stuJurusan" type="text" placeholder="Jurusan (mis. XII CUL 1)" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
       </div>
-      <input id="addNama" type="text" placeholder="Nama lengkap siswa" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
-      <input id="addTempat" type="text" placeholder="Tempat PKL" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
-      <input id="addWilayah" type="text" placeholder="Wilayah (mis. TIRTA GANGGA)" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+      <input id="stuNama" type="text" placeholder="Nama lengkap siswa" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+      <input id="stuTempat" type="text" placeholder="Tempat PKL" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+      <input id="stuWilayah" type="text" placeholder="Wilayah (mis. TIRTA GANGGA)" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeAddModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Batal</button>
-        <button onclick="saveNewStudent()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Simpan Siswa</button>
+        <button onclick="closeStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Batal</button>
+        <button onclick="saveStudentModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Rekap Bulanan -->
+  <div id="monthlyModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Rekap Bulanan Bimbingan PKL</h2>
+          <p id="monthlyPeriod" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeMonthlyModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Tutup</button>
+      </div>
+      <div id="monthlyContent" class="space-y-4 text-sm"></div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+        <button onclick="downloadCsv()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Unduh CSV</button>
+        <button onclick="copyMonthlyWhatsApp()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold cursor-pointer">Salin Rekap WA</button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Cetak</button>
       </div>
     </div>
   </div>
@@ -242,7 +288,9 @@
     let rows = [];
     let isAdmin = false;
     let tab = "status";
+    let quickFilter = "ALL";
     let editingNote = null;
+    let editingStudentId = null;
 
     function showErrorBanner(msg) {
       const el = document.getElementById("errorBanner");
@@ -274,11 +322,36 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
     }
 
     function escapeHtml(str) {
       return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function formatUpdated(iso) {
+      if (!iso) return "Belum ada update";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "Belum ada update";
+      return d.toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function copyText(text, label = "Teks disalin ke clipboard") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(label);
     }
 
     function openLogin() {
@@ -362,14 +435,48 @@
       selW.value = oldW;
     }
 
+    function setQuickFilter(chip) {
+      quickFilter = chip;
+      document.querySelectorAll(".quick-chip").forEach(btn => {
+        const active = btn.dataset.chip === chip;
+        btn.className = active
+          ? "quick-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white cursor-pointer"
+          : "quick-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer";
+      });
+      render();
+    }
+
     function switchTab(next) {
       tab = next;
       const isStatus = tab === "status";
-      document.getElementById("viewStatus").classList.toggle("hidden", !isStatus);
+      document.getElementById("viewStatus").classList.toggle("md:block", isStatus);
+      document.getElementById("viewStatus").classList.toggle("hidden", true);
       document.getElementById("viewCatatan").classList.toggle("hidden", isStatus);
       document.getElementById("babLegend").classList.toggle("hidden", isStatus);
       document.getElementById("tab1").className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer " + (isStatus ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900");
       document.getElementById("tab2").className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer " + (!isStatus ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900");
+      render();
+    }
+
+    function getFilteredRows() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const fJ = document.getElementById("filterJurusan").value;
+      const fW = document.getElementById("filterWilayah").value;
+      const fK = document.getElementById("filterKet").value;
+
+      return rows.filter(r => {
+        const babs = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5];
+        const ket = babs.every(x => x === "SELESAI") ? "LAPORAN SELESAI" : "PROSES BIMBINGAN";
+        const matchSearch = !q || r.nama.toLowerCase().includes(q) || (r.tempat_pkl || "").toLowerCase().includes(q);
+        const matchFilter = (!fJ || r.jurusan === fJ) && (!fW || r.wilayah === fW) && (!fK || ket === fK);
+
+        let matchChip = true;
+        if (quickFilter === "REVISI") matchChip = babs.includes("REVISI");
+        if (quickFilter === "BELUM_MULAI") matchChip = babs.every(x => x === "BELUM BIMBINGAN");
+        if (quickFilter === "SELESAI") matchChip = babs.every(x => x === "SELESAI");
+
+        return matchSearch && matchFilter && matchChip;
+      });
     }
 
     async function cycleBab(id, babIdx) {
@@ -378,9 +485,11 @@
       if (!row) return;
       const key = "bab" + (babIdx + 1);
       const nextStatus = STATUS_ORDER[(STATUS_ORDER.indexOf(row[key]) + 1) % STATUS_ORDER.length];
-      const { error } = await sb.from("siswa_pkl").update({ [key]: nextStatus, updated_at: new Date().toISOString() }).eq("id", id);
+      const nowIso = new Date().toISOString();
+      const { error } = await sb.from("siswa_pkl").update({ [key]: nextStatus, updated_at: nowIso }).eq("id", id);
       if (error) { showErrorBanner("Gagal update: " + error.message); return; }
       row[key] = nextStatus;
+      row.updated_at = nowIso;
       render();
       showToast(`${row.nama} • BAB ${babIdx + 1} → ${nextStatus}`);
     }
@@ -410,9 +519,11 @@
       const row = rows.find(r => r.id === id);
       const key = "catatan" + (babIdx + 1);
       const val = document.getElementById("noteTextarea").value.trim();
-      const { error } = await sb.from("siswa_pkl").update({ [key]: val, updated_at: new Date().toISOString() }).eq("id", id);
+      const nowIso = new Date().toISOString();
+      const { error } = await sb.from("siswa_pkl").update({ [key]: val, updated_at: nowIso }).eq("id", id);
       if (error) { showErrorBanner("Gagal simpan catatan: " + error.message); return; }
       row[key] = val;
+      row.updated_at = nowIso;
       closeNoteModal();
       render();
       showToast(`Catatan BAB ${babIdx + 1} tersimpan`);
@@ -423,33 +534,179 @@
       const row = rows.find(r => r.id === id);
       if (!row) return;
       const nextVal = Math.max(0, (row[field] || 0) + delta);
-      const { error } = await sb.from("siswa_pkl").update({ [field]: nextVal, updated_at: new Date().toISOString() }).eq("id", id);
+      const nowIso = new Date().toISOString();
+      const { error } = await sb.from("siswa_pkl").update({ [field]: nextVal, updated_at: nowIso }).eq("id", id);
       if (error) { showErrorBanner("Gagal update sesi: " + error.message); return; }
       row[field] = nextVal;
+      row.updated_at = nowIso;
       render();
     }
 
-    function openAddModal() {
-      document.getElementById("addNo").value = rows.length + 1;
-      document.getElementById("addModal").classList.remove("hidden");
+    function openStudentModal(id = null) {
+      if (!isAdmin) return;
+      editingStudentId = id;
+      if (id) {
+        const r = rows.find(x => x.id === id);
+        if (!r) return;
+        document.getElementById("studentModalTitle").textContent = "Edit Biodata Siswa";
+        document.getElementById("stuNo").value = r.no_urut ?? "";
+        document.getElementById("stuNama").value = r.nama || "";
+        document.getElementById("stuJurusan").value = r.jurusan || "";
+        document.getElementById("stuTempat").value = r.tempat_pkl || "";
+        document.getElementById("stuWilayah").value = r.wilayah || "";
+      } else {
+        document.getElementById("studentModalTitle").textContent = "Tambah Siswa PKL";
+        document.getElementById("stuNo").value = rows.length + 1;
+        document.getElementById("stuNama").value = "";
+        document.getElementById("stuJurusan").value = "";
+        document.getElementById("stuTempat").value = "";
+        document.getElementById("stuWilayah").value = "";
+      }
+      document.getElementById("studentModal").classList.remove("hidden");
     }
-    function closeAddModal() { document.getElementById("addModal").classList.add("hidden"); }
 
-    async function saveNewStudent() {
-      if (!sb) return;
-      const no_urut = parseInt(document.getElementById("addNo").value, 10) || (rows.length + 1);
-      const nama = document.getElementById("addNama").value.trim().toUpperCase();
-      const jurusan = document.getElementById("addJurusan").value.trim().toUpperCase();
-      const tempat_pkl = document.getElementById("addTempat").value.trim().toUpperCase();
-      const wilayah = document.getElementById("addWilayah").value.trim().toUpperCase();
-      if (!nama) { showErrorBanner("Nama siswa wajib diisi."); return; }
+    function closeStudentModal() {
+      editingStudentId = null;
+      document.getElementById("studentModal").classList.add("hidden");
+    }
 
-      const { error } = await sb.from("siswa_pkl").insert([{ no_urut, nama, jurusan, tempat_pkl, wilayah }]);
-      if (error) { showErrorBanner("Gagal menambah siswa: " + error.message); return; }
-      closeAddModal();
-      document.getElementById("addNama").value = "";
+    async function saveStudentModal() {
+      if (!isAdmin || !sb) return;
+      const payload = {
+        no_urut: parseInt(document.getElementById("stuNo").value, 10) || (rows.length + 1),
+        nama: document.getElementById("stuNama").value.trim().toUpperCase(),
+        jurusan: document.getElementById("stuJurusan").value.trim().toUpperCase(),
+        tempat_pkl: document.getElementById("stuTempat").value.trim().toUpperCase(),
+        wilayah: document.getElementById("stuWilayah").value.trim().toUpperCase(),
+        updated_at: new Date().toISOString()
+      };
+      if (!payload.nama) { showErrorBanner("Nama siswa wajib diisi."); return; }
+
+      let error;
+      if (editingStudentId) {
+        ({ error } = await sb.from("siswa_pkl").update(payload).eq("id", editingStudentId));
+      } else {
+        ({ error } = await sb.from("siswa_pkl").insert([payload]));
+      }
+      if (error) { showErrorBanner("Gagal menyimpan biodata: " + error.message); return; }
+      const wasEdit = Boolean(editingStudentId);
+      closeStudentModal();
       await loadRows();
-      showToast("Siswa baru berhasil ditambahkan");
+      showToast(wasEdit ? "Biodata siswa diperbarui" : "Siswa baru ditambahkan");
+    }
+
+    async function deleteStudent(id) {
+      if (!isAdmin || !sb) return;
+      const r = rows.find(x => x.id === id);
+      if (!r) return;
+      if (!confirm(`Hapus data siswa "${r.nama}" secara permanen?`)) return;
+      const { error } = await sb.from("siswa_pkl").delete().eq("id", id);
+      if (error) { showErrorBanner("Gagal menghapus siswa: " + error.message); return; }
+      rows = rows.filter(x => x.id !== id);
+      populateFilters();
+      render();
+      showToast(`Siswa "${r.nama}" dihapus`);
+    }
+
+    function buildWhatsAppStudent(r) {
+      const babs = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5];
+      const notes = [r.catatan1, r.catatan2, r.catatan3, r.catatan4, r.catatan5]
+        .map((c, idx) => c && c.trim() ? `  • BAB ${idx + 1}: ${c.trim()}` : null)
+        .filter(Boolean);
+      const totalSesi = (r.sesi_online || 0) + (r.sesi_offline || 0);
+      return [
+        `*Update Bimbingan PKL - SMKN 1 Bebandem*`,
+        `Nama: ${r.nama} (${r.jurusan})`,
+        `Lokasi: ${r.tempat_pkl} - ${r.wilayah}`,
+        `BAB 1: ${babs[0]} | BAB 2: ${babs[1]} | BAB 3: ${babs[2]} | BAB 4: ${babs[3]} | BAB 5: ${babs[4]}`,
+        `Sesi: ${r.sesi_online || 0} Online, ${r.sesi_offline || 0} Offline (Total ${totalSesi}x)`,
+        notes.length ? `Catatan:\n${notes.join("\n")}` : `Catatan: -`,
+        `Update terakhir: ${formatUpdated(r.updated_at)}`
+      ].join("\n");
+    }
+
+    function copyStudentWhatsApp(id) {
+      const r = rows.find(x => x.id === id);
+      if (!r) return;
+      copyText(buildWhatsAppStudent(r), `Rekap WA ${r.nama} disalin`);
+    }
+
+    function copyFilteredWhatsApp() {
+      const list = getFilteredRows();
+      if (!list.length) { showToast("Tidak ada data untuk disalin"); return; }
+      const header = `*Rekap Bimbingan PKL (${list.length} Siswa)*\nTanggal: ${new Date().toLocaleDateString("id-ID")}\n`;
+      const body = list.map((r, idx) => {
+        const b = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5];
+        const done = b.filter(x => x === "SELESAI").length;
+        const rev = b.map((x, i) => x === "REVISI" ? `B${i + 1}` : null).filter(Boolean).join(",");
+        return `${idx + 1}. *${r.nama}* (${r.jurusan}) — ${done}/5 selesai${rev ? ` [Revisi: ${rev}]` : ""}`;
+      }).join("\n");
+      copyText(header + "\n" + body, `Rekap WA ${list.length} siswa disalin`);
+    }
+
+    function openMonthlyModal() {
+      const now = new Date();
+      document.getElementById("monthlyPeriod").textContent = "Periode: " + now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+      const total = rows.length;
+      const selesai = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "SELESAI")).length;
+      const revisi = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].includes("REVISI")).length;
+      const belumMulai = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "BELUM BIMBINGAN")).length;
+      const on = rows.reduce((a, r) => a + (r.sesi_online || 0), 0);
+      const off = rows.reduce((a, r) => a + (r.sesi_offline || 0), 0);
+
+      const perBab = [1, 2, 3, 4, 5].map(n => {
+        const k = "bab" + n;
+        const s = rows.filter(r => r[k] === "SELESAI").length;
+        const rv = rows.filter(r => r[k] === "REVISI").length;
+        return `<tr><td class="py-1.5 font-semibold">BAB ${n}</td><td class="py-1.5 text-emerald-700 font-bold">${s}</td><td class="py-1.5 text-amber-700 font-bold">${rv}</td><td class="py-1.5 text-slate-500">${total - s - rv}</td></tr>`;
+      }).join("");
+
+      document.getElementById("monthlyContent").innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[11px] text-slate-500">Total Siswa</div><div class="text-xl font-extrabold">${total}</div></div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700">Selesai</div><div class="text-xl font-extrabold text-emerald-700">${selesai}</div></div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-700">Ada Revisi</div><div class="text-xl font-extrabold text-amber-700">${revisi}</div></div>
+          <div class="p-3 rounded-xl bg-slate-100 border"><div class="text-[11px] text-slate-600">Belum Mulai</div><div class="text-xl font-extrabold">${belumMulai}</div></div>
+        </div>
+        <p class="text-xs text-slate-600">Akumulasi sesi: <b>${on} Online</b> + <b>${off} Offline</b> = <b>${on + off} Sesi</b>.</p>
+        <table class="w-full text-xs border-t border-slate-200">
+          <thead><tr class="text-left text-slate-500 border-b"><th class="py-2">Bab</th><th class="py-2">Selesai</th><th class="py-2">Revisi</th><th class="py-2">Belum</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">${perBab}</tbody>
+        </table>`;
+      document.getElementById("monthlyModal").classList.remove("hidden");
+    }
+
+    function closeMonthlyModal() {
+      document.getElementById("monthlyModal").classList.add("hidden");
+    }
+
+    function copyMonthlyWhatsApp() {
+      const now = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+      const total = rows.length;
+      const selesai = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "SELESAI")).length;
+      const revisi = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].includes("REVISI")).length;
+      const on = rows.reduce((a, r) => a + (r.sesi_online || 0), 0);
+      const off = rows.reduce((a, r) => a + (r.sesi_offline || 0), 0);
+      copyText(
+        `*Rekap Bulanan PKL - SMKN 1 Bebandem*\nPeriode: ${now}\nTotal Siswa: ${total}\nLaporan Selesai: ${selesai}\nAda Revisi: ${revisi}\nTotal Sesi: ${on + off} (${on} Online, ${off} Offline)`,
+        "Rekap bulanan WA disalin"
+      );
+    }
+
+    function downloadCsv() {
+      const headers = ["no_urut","nama","jurusan","tempat_pkl","wilayah","bab1","bab2","bab3","bab4","bab5","sesi_online","sesi_offline","updated_at"];
+      const lines = [headers.join(",")];
+      rows.forEach(r => {
+        lines.push(headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rekap-pkl-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV berhasil diunduh");
     }
 
     function statusBadge(st) {
@@ -458,12 +715,17 @@
       return "bg-slate-100 text-slate-600 border-slate-200";
     }
 
-    function render() {
-      const q = (document.getElementById("searchInput").value || "").toLowerCase();
-      const fJ = document.getElementById("filterJurusan").value;
-      const fW = document.getElementById("filterWilayah").value;
-      const fK = document.getElementById("filterKet").value;
+    function actionButtonsHtml(id) {
+      const waBtn = `<button onclick="copyStudentWhatsApp(${id})" title="Salin WA" class="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[10px] font-bold cursor-pointer">WA</button>`;
+      if (!isAdmin) return `<div class="inline-flex items-center gap-1">${waBtn}</div>`;
+      return `<div class="inline-flex items-center gap-1">
+        ${waBtn}
+        <button onclick="openStudentModal(${id})" title="Edit Biodata" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold cursor-pointer">Edit</button>
+        <button onclick="deleteStudent(${id})" title="Hapus" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold cursor-pointer">Hapus</button>
+      </div>`;
+    }
 
+    function render() {
       const total = rows.length;
       const selesai = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "SELESAI")).length;
       const revisi = rows.filter(r => [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].includes("REVISI")).length;
@@ -475,17 +737,12 @@
       document.getElementById("statSesi").textContent = totalOn + totalOff;
       document.getElementById("statSesiDetail").textContent = `${totalOn} Online • ${totalOff} Offline`;
 
-      const filtered = rows.filter(r => {
-        const ket = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5].every(x => x === "SELESAI") ? "LAPORAN SELESAI" : "PROSES BIMBINGAN";
-        return (!q || r.nama.toLowerCase().includes(q) || (r.tempat_pkl || "").toLowerCase().includes(q)) &&
-               (!fJ || r.jurusan === fJ) &&
-               (!fW || r.wilayah === fW) &&
-               (!fK || ket === fK);
-      });
+      const filtered = getFilteredRows();
 
+      // Desktop Status Table
       const tbodyS = document.getElementById("tbodyStatus");
-      if (filtered.length === 0) {
-        tbodyS.innerHTML = '<tr><td colspan="10" class="px-4 py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai filter.</td></tr>';
+      if (!filtered.length) {
+        tbodyS.innerHTML = '<tr><td colspan="11" class="px-4 py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai filter.</td></tr>';
       } else {
         tbodyS.innerHTML = filtered.map((r, i) => {
           const babList = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5];
@@ -505,6 +762,7 @@
                   </div>
                   <span class="text-[10px] font-bold text-slate-500 w-8 text-right">${pct}%</span>
                 </div>
+                <div class="text-[10px] text-slate-400 mt-1">Update: ${escapeHtml(formatUpdated(r.updated_at))}</div>
               </td>
               <td class="px-4 py-3.5">
                 <div class="text-xs font-bold text-indigo-700">${escapeHtml(r.jurusan)}</div>
@@ -523,13 +781,15 @@
                   ${selesaiSemua ? "LAPORAN SELESAI" : "PROSES BIMBINGAN"}
                 </span>
               </td>
+              <td class="px-3 py-3.5 text-center whitespace-nowrap no-print">${actionButtonsHtml(r.id)}</td>
             </tr>`;
         }).join("");
       }
 
+      // Desktop Catatan Table
       const tbodyC = document.getElementById("tbodyCatatan");
-      if (filtered.length === 0) {
-        tbodyC.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai filter.</td></tr>';
+      if (!filtered.length) {
+        tbodyC.innerHTML = '<tr><td colspan="7" class="px-4 py-10 text-center text-slate-500">Tidak ada data siswa yang sesuai filter.</td></tr>';
       } else {
         tbodyC.innerHTML = filtered.map((r, i) => {
           const catList = [r.catatan1, r.catatan2, r.catatan3, r.catatan4, r.catatan5];
@@ -562,10 +822,9 @@
               <td class="px-4 py-4">
                 <div class="font-semibold text-slate-900">${escapeHtml(r.nama)}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(r.jurusan)} • ${escapeHtml(r.tempat_pkl)}</div>
+                <div class="text-[10px] text-slate-400 mt-1">Update: ${escapeHtml(formatUpdated(r.updated_at))}</div>
               </td>
-              <td class="px-4 py-4">
-                <div class="space-y-2">${cardsHtml}</div>
-              </td>
+              <td class="px-4 py-4"><div class="space-y-2">${cardsHtml}</div></td>
               <td class="px-3 py-4 text-center whitespace-nowrap">
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-bold text-xs">${r.sesi_online || 0}</span>
                 ${ctrl("sesi_online")}
@@ -577,8 +836,72 @@
               <td class="px-3 py-4 text-center">
                 <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-xs">${total}x</span>
               </td>
+              <td class="px-3 py-4 text-center whitespace-nowrap no-print">${actionButtonsHtml(r.id)}</td>
             </tr>`;
         }).join("");
+      }
+
+      // Mobile Cards (< md)
+      const mobileEl = document.getElementById("mobileCards");
+      if (!filtered.length) {
+        mobileEl.innerHTML = '<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">Tidak ada data siswa yang sesuai filter.</div>';
+      } else {
+        mobileEl.innerHTML = filtered.map((r, i) => {
+          const babList = [r.bab1, r.bab2, r.bab3, r.bab4, r.bab5];
+          const doneCount = babList.filter(x => x === "SELESAI").length;
+          const pct = Math.round((doneCount / 5) * 100);
+          const totalSesi = (r.sesi_online || 0) + (r.sesi_offline || 0);
+          const notesWithText = [r.catatan1, r.catatan2, r.catatan3, r.catatan4, r.catatan5]
+            .map((c, idx) => ({ c, idx, st: BAB_STYLES[idx] }))
+            .filter(x => (x.c || "").trim() || isAdmin);
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-bold text-indigo-700">#${escapeHtml(r.no_urut ?? i + 1)} • ${escapeHtml(r.jurusan)}</div>
+                  <div class="font-bold text-slate-900 text-sm">${escapeHtml(r.nama)}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(r.tempat_pkl)} • ${escapeHtml(r.wilayah)}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${pct}%</span>
+              </div>
+
+              <div class="grid grid-cols-5 gap-1.5">
+                ${babList.map((st, idx) => `
+                  <button ${isAdmin ? `onclick="cycleBab(${r.id}, ${idx})"` : "disabled"}
+                    class="py-1.5 rounded-lg border text-[9px] font-bold leading-tight ${statusBadge(st)}">
+                    B${idx + 1}<br>${st === "BELUM BIMBINGAN" ? "BELUM" : st}
+                  </button>`).join("")}
+              </div>
+
+              ${notesWithText.length ? `<div class="space-y-1.5">${notesWithText.map(item => `
+                <div ${isAdmin ? `onclick="openNoteModal(${r.id}, ${item.idx})"` : ""}
+                  class="rounded-lg border px-2.5 py-1.5 text-[11px] ${item.st.card}">
+                  <span class="font-bold mr-1">${item.st.label}:</span>
+                  <span class="${(item.c || "").trim() ? "text-slate-700" : "text-slate-400 italic"}">${(item.c || "").trim() ? escapeHtml(item.c) : "Klik isi catatan"}</span>
+                </div>`).join("")}</div>` : ""}
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                <span class="text-slate-500">Sesi: <b>${r.sesi_online || 0}</b> On / <b>${r.sesi_offline || 0}</b> Off (${totalSesi}x)</span>
+                <span class="text-[10px] text-slate-400">${escapeHtml(formatUpdated(r.updated_at))}</span>
+              </div>
+
+              <div class="flex justify-end gap-1.5 no-print">${actionButtonsHtml(r.id)}</div>
+            </div>`;
+        }).join("");
+      }
+
+      // Sinkronkan visibilitas tabel desktop sesuai tab aktif
+      const statusSec = document.getElementById("viewStatus");
+      const catatanSec = document.getElementById("viewCatatan");
+      if (tab === "status") {
+        statusSec.classList.remove("hidden");
+        statusSec.classList.add("md:block");
+        catatanSec.classList.add("hidden");
+      } else {
+        statusSec.classList.add("hidden");
+        statusSec.classList.remove("md:block");
+        catatanSec.classList.remove("hidden");
       }
     }
 
