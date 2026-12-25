@@ -26,7 +26,9 @@
       .no-print { display: none !important; }
       body:not(.admin-print-allowed) > * { display: none !important; }
       body.admin-print-allowed { background: #fff !important; }
-      body.admin-print-allowed #monthlyModal { display: none !important; }
+      body.admin-print-allowed #monthlyModal,
+      body.admin-print-allowed #videoConfigModal,
+      body.admin-print-allowed #videoUnavailableModal { display: none !important; }
       body.admin-print-allowed .print-flat { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
     }
   </style>
@@ -51,6 +53,9 @@
         <div class="flex flex-wrap items-center gap-2 no-print">
           <button onclick="loadRows(true)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
             Muat Ulang
+          </button>
+          <button id="btnVideoConfig" onclick="openVideoConfigModal()" class="hidden px-3.5 py-2 rounded-xl bg-red-500/90 hover:bg-red-400 text-white text-xs font-semibold transition cursor-pointer">
+            Video Panduan
           </button>
           <button id="btnMonthly" onclick="openMonthlyModal()" class="hidden px-3.5 py-2 rounded-xl bg-indigo-500/80 hover:bg-indigo-400 border border-indigo-300/30 text-xs font-semibold transition cursor-pointer">
             Rekap Bulanan
@@ -103,7 +108,7 @@
       </div>
     </section>
 
-    <!-- Toolbar: Tabs + Quick Chips + Filters -->
+    <!-- Toolbar: Tabs + Video Buttons + Quick Chips + Filters -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4 no-print">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div id="tabBar" class="hidden sm:inline-flex bg-slate-100 p-1 rounded-xl w-fit">
@@ -118,6 +123,26 @@
           <span id="viewModeHint" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">Mode Kartu HP</span>
           <p id="lastUpdated" class="text-xs text-slate-500">Memuat data...</p>
         </div>
+      </div>
+
+      <!-- Tombol Video Panduan Penulisan Per Bab -->
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+        <span class="text-[11px] font-semibold text-slate-500 mr-1">Video panduan laporan:</span>
+        <button onclick="openBabVideo(1)" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition cursor-pointer">
+          ▶ BAB 1
+        </button>
+        <button onclick="openBabVideo(2)" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition cursor-pointer">
+          ▶ BAB 2
+        </button>
+        <button onclick="openBabVideo(3)" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition cursor-pointer">
+          ▶ BAB 3
+        </button>
+        <button onclick="openBabVideo(4)" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition cursor-pointer">
+          ▶ BAB 4
+        </button>
+        <button onclick="openBabVideo(5)" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition cursor-pointer">
+          ▶ BAB 5
+        </button>
       </div>
 
       <!-- Filter Cepat -->
@@ -266,6 +291,54 @@
     </div>
   </div>
 
+  <!-- Modal Pengaturan Link Video YouTube (Khusus Pembimbing) -->
+  <div id="videoConfigModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Pengaturan Video Panduan YouTube</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Isi link YouTube panduan penulisan laporan per bab. Kosongkan bila belum tersedia.</p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">BAB 1</label>
+          <input id="vidBab1" type="url" placeholder="https://youtu.be/... atau https://youtube.com/watch?v=..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">BAB 2</label>
+          <input id="vidBab2" type="url" placeholder="https://youtu.be/..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">BAB 3</label>
+          <input id="vidBab3" type="url" placeholder="https://youtu.be/..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">BAB 4</label>
+          <input id="vidBab4" type="url" placeholder="https://youtu.be/..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">BAB 5</label>
+          <input id="vidBab5" type="url" placeholder="https://youtu.be/..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeVideoConfigModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Batal</button>
+        <button onclick="saveVideoConfig()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold cursor-pointer">Simpan Link Video</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Video Belum Tersedia -->
+  <div id="videoUnavailableModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="mx-auto w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center text-xl font-bold">▶</div>
+      <div>
+        <h2 id="videoUnavailableTitle" class="text-lg font-bold text-slate-900">Video belum tersedia</h2>
+        <p class="text-xs text-slate-500 mt-1">Panduan video YouTube untuk bab ini belum ditambahkan oleh pembimbing.</p>
+      </div>
+      <button onclick="closeVideoUnavailableModal()" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Mengerti</button>
+    </div>
+  </div>
+
   <!-- Modal Rekap Bulanan (Khusus Pembimbing) -->
   <div id="monthlyModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -290,6 +363,7 @@
   <script>
     const SUPABASE_URL = "https://srzqungoouvrjkwgqxhd.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_6j4XvnBLrUuf_hAe6qHLdg_aUcWa2sG";
+    const VIDEO_STORAGE_KEY = "smkn1bbd_pkl_video_guides_v1";
 
     const STATUS_ORDER = ["BELUM BIMBINGAN", "REVISI", "SELESAI"];
     const BAB_STYLES = [
@@ -302,6 +376,7 @@
 
     let sb = null;
     let rows = [];
+    let videoGuides = { 1: "", 2: "", 3: "", 4: "", 5: "" };
     let isAdmin = false;
     let tab = "status";
     let quickFilter = "ALL";
@@ -355,6 +430,113 @@
         showErrorBanner("Error inisialisasi Supabase: " + err.message);
         return false;
       }
+    }
+
+    function loadLocalVideos() {
+      try {
+        const raw = localStorage.getItem(VIDEO_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        [1, 2, 3, 4, 5].forEach(n => {
+          if (typeof parsed[n] === "string") videoGuides[n] = parsed[n].trim();
+        });
+      } catch (_) {}
+    }
+
+    async function loadVideoGuides() {
+      loadLocalVideos();
+      if (!sb) return;
+      const { data, error } = await sb.from("panduan_video_pkl").select("bab,url");
+      if (!error && Array.isArray(data)) {
+        data.forEach(item => {
+          if ([1, 2, 3, 4, 5].includes(Number(item.bab))) {
+            videoGuides[Number(item.bab)] = (item.url || "").trim();
+          }
+        });
+        try { localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(videoGuides)); } catch (_) {}
+      }
+    }
+
+    function normalizeYouTubeUrl(url) {
+      const trimmed = String(url || "").trim();
+      if (!trimmed) return "";
+      try {
+        const u = new URL(trimmed);
+        if (!["https:", "http:"].includes(u.protocol)) return "";
+        const host = u.hostname.replace(/^www\./, "").toLowerCase();
+        if (host === "youtu.be") {
+          const id = u.pathname.split("/").filter(Boolean)[0];
+          return id ? `https://www.youtube.com/watch?v=${encodeURIComponent(id)}` : "";
+        }
+        if (host === "youtube.com" || host === "m.youtube.com") {
+          const v = u.searchParams.get("v");
+          if (v) return `https://www.youtube.com/watch?v=${encodeURIComponent(v)}`;
+          const parts = u.pathname.split("/").filter(Boolean);
+          if (parts[0] === "shorts" && parts[1]) return `https://www.youtube.com/shorts/${encodeURIComponent(parts[1])}`;
+          if (parts[0] === "embed" && parts[1]) return `https://www.youtube.com/watch?v=${encodeURIComponent(parts[1])}`;
+        }
+        return "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function openBabVideo(bab) {
+      const target = normalizeYouTubeUrl(videoGuides[bab]);
+      if (!target) {
+        document.getElementById("videoUnavailableTitle").textContent = `Video BAB ${bab} belum tersedia`;
+        document.getElementById("videoUnavailableModal").classList.remove("hidden");
+        return;
+      }
+      window.open(target, "_blank", "noopener,noreferrer");
+    }
+
+    function closeVideoUnavailableModal() {
+      document.getElementById("videoUnavailableModal").classList.add("hidden");
+    }
+
+    function openVideoConfigModal() {
+      if (!isAdmin) return;
+      [1, 2, 3, 4, 5].forEach(n => {
+        document.getElementById("vidBab" + n).value = videoGuides[n] || "";
+      });
+      document.getElementById("videoConfigModal").classList.remove("hidden");
+    }
+
+    function closeVideoConfigModal() {
+      document.getElementById("videoConfigModal").classList.add("hidden");
+    }
+
+    async function saveVideoConfig() {
+      if (!isAdmin) return;
+      const next = {};
+      for (let n = 1; n <= 5; n++) {
+        const raw = document.getElementById("vidBab" + n).value.trim();
+        if (raw && !normalizeYouTubeUrl(raw)) {
+          showErrorBanner(`Link YouTube BAB ${n} tidak valid. Gunakan link youtube.com atau youtu.be.`);
+          return;
+        }
+        next[n] = raw;
+      }
+      clearErrorBanner();
+      videoGuides = next;
+      try { localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(videoGuides)); } catch (_) {}
+
+      if (sb) {
+        const payload = [1, 2, 3, 4, 5].map(n => ({
+          bab: n,
+          url: videoGuides[n] || "",
+          updated_at: new Date().toISOString()
+        }));
+        const { error } = await sb.from("panduan_video_pkl").upsert(payload, { onConflict: "bab" });
+        if (error) {
+          showToast("Link tersimpan lokal (tabel panduan_video_pkl belum ada di Supabase)");
+          closeVideoConfigModal();
+          return;
+        }
+      }
+      closeVideoConfigModal();
+      showToast("Link video panduan BAB 1–5 tersimpan");
     }
 
     function showToast(msg) {
@@ -450,6 +632,7 @@
       closeMonthlyModal();
       closeStudentModal();
       closeNoteModal();
+      closeVideoConfigModal();
       document.body.classList.remove("admin-print-allowed");
       await sb.auth.signOut();
       await checkSession();
@@ -464,11 +647,13 @@
         closeMonthlyModal();
         closeStudentModal();
         closeNoteModal();
+        closeVideoConfigModal();
         document.body.classList.remove("admin-print-allowed");
       }
       document.getElementById("btnOpenLogin").classList.toggle("hidden", isAdmin);
       document.getElementById("btnLogout").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnAddStudent").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnVideoConfig").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnMonthly").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnCopyWaFilter").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnPrint").classList.toggle("hidden", !isAdmin);
@@ -983,8 +1168,11 @@
       syncLayoutVisibility();
       render();
       if (initSupabase()) {
+        await loadVideoGuides();
         await loadRows();
         await checkSession();
+      } else {
+        loadLocalVideos();
       }
     })();
   </script>
