@@ -13,8 +13,10 @@
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff !important; }
-      .print-flat { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      body:not(.admin-print-allowed) > * { display: none !important; }
+      body.admin-print-allowed { background: #fff !important; }
+      body.admin-print-allowed #monthlyModal { display: none !important; }
+      body.admin-print-allowed .print-flat { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
     }
   </style>
 </head>
@@ -45,7 +47,7 @@
           <button id="btnCopyWaFilter" onclick="copyFilteredWhatsApp()" class="hidden px-3.5 py-2 rounded-xl bg-teal-500/90 hover:bg-teal-400 text-white text-xs font-semibold transition cursor-pointer">
             Salin WA Filter
           </button>
-          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
+          <button id="btnPrint" onclick="triggerPrint()" class="hidden px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
             Cetak
           </button>
           <button id="btnAddStudent" onclick="openStudentModal()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold transition cursor-pointer">
@@ -264,7 +266,7 @@
       <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
         <button onclick="downloadCsv()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Unduh CSV</button>
         <button onclick="copyMonthlyWhatsApp()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold cursor-pointer">Salin Rekap WA</button>
-        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Cetak</button>
+        <button onclick="triggerPrint()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Cetak</button>
       </div>
     </div>
   </div>
@@ -336,6 +338,31 @@
       return d.toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
+    function triggerPrint() {
+      if (!isAdmin) {
+        showToast("Fitur cetak hanya untuk Mode Pembimbing");
+        return;
+      }
+      document.body.classList.add("admin-print-allowed");
+      window.print();
+      setTimeout(() => document.body.classList.remove("admin-print-allowed"), 300);
+    }
+
+    window.addEventListener("beforeprint", (e) => {
+      if (!isAdmin) {
+        document.body.classList.remove("admin-print-allowed");
+        showToast("Cetak dinonaktifkan pada Mode Siswa");
+        if (typeof e.preventDefault === "function") e.preventDefault();
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!isAdmin && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        showToast("Cetak hanya tersedia di Mode Pembimbing");
+      }
+    });
+
     function copyText(text, label = "Teks disalin ke clipboard") {
       if (!isAdmin) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -385,6 +412,7 @@
       closeMonthlyModal();
       closeStudentModal();
       closeNoteModal();
+      document.body.classList.remove("admin-print-allowed");
       await sb.auth.signOut();
       await checkSession();
       showToast("Keluar dari Mode Pembimbing");
@@ -394,11 +422,18 @@
       if (!sb) return;
       const { data } = await sb.auth.getSession();
       isAdmin = Boolean(data.session);
+      if (!isAdmin) {
+        closeMonthlyModal();
+        closeStudentModal();
+        closeNoteModal();
+        document.body.classList.remove("admin-print-allowed");
+      }
       document.getElementById("btnOpenLogin").classList.toggle("hidden", isAdmin);
       document.getElementById("btnLogout").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnAddStudent").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnMonthly").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnCopyWaFilter").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnPrint").classList.toggle("hidden", !isAdmin);
       document.getElementById("thActionStatus").classList.toggle("hidden", !isAdmin);
       document.getElementById("thActionCatatan").classList.toggle("hidden", !isAdmin);
 
